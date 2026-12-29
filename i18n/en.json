@@ -1,0 +1,57 @@
+{
+  "name": "Battery Guard & Wattmeter",
+  "description": "Settings tab for laptops: hardware charge limit (Dell, ThinkPad, ASUS, IdeaPad, LG, Acer), real-time wattmeter with sparkline, battery health & wear, and power profile switcher.",
+  "tab_name": "Battery",
+  "tab_keywords": "battery charge limit threshold wattmeter watts power health wear profile dell thinkpad asus",
+  "tab_subtitle": "Charge limit, real-time wattmeter, battery health and power profiles",
+
+  "s_low": "Low battery threshold",
+  "s_low_desc": "Percentage below which the battery icon switches to warning color.",
+  "s_warn_w": "High wattage alert",
+  "s_warn_w_desc": "Power draw (in watts) above which the wattmeter highlights in warning color.",
+  "s_start_gap": "Charge resume gap",
+  "s_start_gap_desc": "Difference between stop and start charge thresholds (used on Dell, ThinkPad, and similar laptops).",
+
+  "popup_title": "Battery Guard",
+  "refresh": "Refresh",
+  "no_battery": "No laptop battery detected",
+  "wattmeter_title": "Live Power Draw",
+  "metric_voltage": "Voltage",
+  "metric_current": "Current",
+  "metric_energy": "Stored",
+  "metric_temp": "Temp",
+
+  "st_charging": "Charging",
+  "st_discharging": "Discharging",
+  "st_full": "Full",
+  "unit_h": "h",
+  "unit_m": "m",
+  "to_full": "to full",
+  "left": "left",
+
+  "health_title": "Battery Health",
+  "wear_lbl": "wear",
+  "cap_full_lbl": "Full capacity",
+  "cap_design_lbl": "Design",
+  "cycles_lbl": "Cycles",
+
+  "limit_title": "Charge Limit",
+  "limit_desc": "Stop charging at a hardware threshold to reduce battery wear",
+  "limit_max": "max",
+  "limit_off_full": "Off (100%)",
+  "limit_100": "100%",
+  "limit_applying": "Applying...",
+  "limit_unsupported": "Hardware charge threshold is not exposed by the kernel on this device.",
+  "udev_toggle": "Switch without password prompt (udev)",
+  "copy_cmd": "Copy command",
+  "copied": "Copied",
+
+  "profile_title": "Power Profile",
+  "profile_desc": "Switch system performance and power-saving mode",
+  "prof_saver": "Power Saver",
+  "prof_balanced": "Balanced",
+  "prof_perf": "Performance",
+
+  "err_no_exec": "Command execution permission is required to change the charge limit.",
+  "err_limit_failed": "Could not apply charge limit."
+}

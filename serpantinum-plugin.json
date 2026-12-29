@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "eclipsefatima.battery-guard",
+  "name": "@name",
+  "version": "1.0.0",
+  "description": "@description",
+  "authors": ["eclipsefatima"],
+  "license": "MIT",
+  "tags": ["battery", "laptop", "wattmeter", "power", "charge-limit", "health", "dell", "thinkpad", "asus", "settings"],
+  "serpantinum": ">=2.8.1",
+  "api": 1,
+  "icon": "󱟢",
+  "i18n": "i18n",
+  "permissions": ["exec", "clipboard"],
+  "programs": [
+    "python3",
+    { "name": "pkexec", "optional": true }
+  ],
+  "main": "Main.qml",
+  "contributes": {
+    "settingsTabs": [
+      {
+        "id": "battery-guard",
+        "name": "@tab_name",
+        "icon": "󱟢",
+        "file": "BatteryGuardTab.qml",
+        "keywords": "@tab_keywords"
+      }
+    ],
+    "settings": [
+      {
+        "key": "lowThreshold",
+        "type": "number",
+        "label": "@s_low",
+        "description": "@s_low_desc",
+        "default": 20,
+        "min": 5,
+        "max": 45,
+        "step": 5,
+        "suffix": "%"
+      },
+      {
+        "key": "warnWatts",
+        "type": "number",
+        "label": "@s_warn_w",
+        "description": "@s_warn_w_desc",
+        "default": 35,
+        "min": 10,
+        "max": 120,
+        "step": 5,
+        "suffix": "W"
+      },
+      {
+        "key": "startGap",
+        "type": "number",
+        "label": "@s_start_gap",
+        "description": "@s_start_gap_desc",
+        "default": 10,
+        "min": 5,
+        "max": 30,
+        "step": 5,
+        "suffix": "%"
+      }
+    ]
+  }
+}

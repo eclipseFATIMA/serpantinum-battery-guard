@@ -1,9 +1,9 @@
 {
-  "name": "Battery Guard & Wattmeter",
-  "description": "Settings tab for laptops: hardware charge limit (Dell, ThinkPad, ASUS, IdeaPad, LG, Acer), real-time wattmeter with sparkline, battery health & wear, and power profile switcher.",
+  "name": "Battery guard & wattmeter",
+  "description": "Settings tab for laptops: hardware charge limit (Dell, ThinkPad, ASUS, IdeaPad, LG, Acer), live wattmeter with sparkline, battery health & wear, and power profile switcher.",
   "tab_name": "Battery",
   "tab_keywords": "battery charge limit threshold wattmeter watts power health wear profile dell thinkpad asus",
-  "tab_subtitle": "Charge limit, real-time wattmeter, battery health and power profiles",
+  "tab_subtitle": "Charge limit, live wattmeter, battery health and power profiles",
 
   "s_low": "Low battery threshold",
   "s_low_desc": "Percentage below which the battery icon switches to warning color.",
@@ -12,10 +12,10 @@
   "s_start_gap": "Charge resume gap",
   "s_start_gap_desc": "Difference between stop and start charge thresholds (used on Dell, ThinkPad, and similar laptops).",
 
-  "popup_title": "Battery Guard",
+  "popup_title": "Battery guard",
   "refresh": "Refresh",
   "no_battery": "No laptop battery detected",
-  "wattmeter_title": "Live Power Draw",
+  "wattmeter_title": "Live power draw",
   "metric_voltage": "Voltage",
   "metric_current": "Current",
   "metric_energy": "Stored",
@@ -29,13 +29,13 @@
   "to_full": "to full",
   "left": "left",
 
-  "health_title": "Battery Health",
+  "health_title": "Battery health",
   "wear_lbl": "wear",
   "cap_full_lbl": "Full capacity",
   "cap_design_lbl": "Design",
   "cycles_lbl": "Cycles",
 
-  "limit_title": "Charge Limit",
+  "limit_title": "Charge limit",
   "limit_desc": "Stop charging at a hardware threshold to reduce battery wear",
   "limit_max": "max",
   "limit_off_full": "Off (100%)",
@@ -46,12 +46,15 @@
   "copy_cmd": "Copy command",
   "copied": "Copied",
 
-  "profile_title": "Power Profile",
+  "profile_title": "Power profile",
   "profile_desc": "Switch system performance and power-saving mode",
-  "prof_saver": "Power Saver",
+  "prof_saver": "Power saver",
   "prof_balanced": "Balanced",
   "prof_perf": "Performance",
 
   "err_no_exec": "Command execution permission is required to change the charge limit.",
+  "err_no_exec_detect": "Allow command execution permission to read sysfs telemetry and control the hardware charge limit.",
+  "err_helper_failed": "Could not run the battery helper. Make sure python3 is installed.",
+  "err_no_clipboard": "Allow clipboard permission to copy the command.",
   "err_limit_failed": "Could not apply charge limit."
 }

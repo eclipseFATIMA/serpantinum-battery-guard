@@ -15,10 +15,10 @@ A dedicated **Plugins** settings tab for Serpantinum on laptops, combining a rea
   - **Acer** (`acer-wmi-battery` `health_mode`)
 - **Quick Power Profile Switcher**: Instant `Power Saver` / `Balanced` / `Performance` switching using Quickshell's native `PowerProfiles` D-Bus integration.
 - **IPC Commands**:
-  - `serpantinum ipc call plugins call eclipsefatima.battery-guard setLimit 80`
-  - `serpantinum ipc call plugins call eclipsefatima.battery-guard setProfile power-saver`
-  - `serpantinum ipc call plugins call eclipsefatima.battery-guard cycleProfile`
-  - `serpantinum ipc call plugins call eclipsefatima.battery-guard status`
+  - `serpantinum plugin ipc eclipsefatima.battery-guard setLimit 80`
+  - `serpantinum plugin ipc eclipsefatima.battery-guard setProfile power-saver`
+  - `serpantinum plugin ipc eclipsefatima.battery-guard cycleProfile`
+  - `serpantinum plugin ipc eclipsefatima.battery-guard status`
 
 ## Passwordless Charge Limit Switching (Optional)
 

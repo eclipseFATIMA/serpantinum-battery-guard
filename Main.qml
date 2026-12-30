@@ -16,6 +16,7 @@ PluginMain {
 
     // Hardware discovery state
     property bool detected: false
+    property string detectError: ""
     property bool hasBattery: UPower.displayDevice.ready && UPower.displayDevice.isLaptopBattery
     property string batDir: ""
     property string batName: ""
@@ -31,7 +32,8 @@ PluginMain {
     property bool isFull: statusText === "Full" || statusText === "Not charging"
     property real watts: 0.0
     property real voltageV: 0.0
-    property real currentA: 0.0
+    property real currentA: -1.0
+    property bool hasCurrentReading: false
     property real nowWh: -1.0
     property real fullWh: -1.0
     property real designWh: -1.0
@@ -85,13 +87,46 @@ PluginMain {
         return plugin ? (plugin.path + "/battery_ctl.py") : "";
     }
 
+    function _clearHelperState() {
+        detected = false;
+        batDir = "";
+        batName = "";
+        modelName = "";
+        manufacturer = "";
+        technology = "";
+        voltageV = 0.0;
+        currentA = -1.0;
+        hasCurrentReading = false;
+        nowWh = -1.0;
+        fullWh = -1.0;
+        designWh = -1.0;
+        healthPct = -1.0;
+        cycleCount = -1;
+        tempC = -1.0;
+        _hasPowerNow = false;
+        _hasCurrentNow = false;
+        _hasVoltageNow = false;
+        _hasTemp = false;
+        limitSupported = false;
+        limitBackend = "none";
+        limitEndPath = "";
+        limitStartPath = "";
+        limitTypesPath = "";
+        udevCommand = "";
+        currentLimit = 100;
+    }
+
     function refresh() {
         if (canExec) {
             detectHardware();
-        } else if (UPower.displayDevice.ready) {
-            capacity = Math.round(UPower.displayDevice.percentage * 100);
-            watts = Math.round(Math.abs(Number(UPower.displayDevice.changeRate || 0)) * 100) / 100;
-            _pushWattSample(watts);
+        } else {
+            detectError = plugin ? plugin.t("err_no_exec_detect", "Allow command execution permission to read sysfs telemetry and control the hardware charge limit.") : "Allow command execution permission to read sysfs telemetry and control the hardware charge limit.";
+            if (UPower.displayDevice.ready) {
+                hasBattery = UPower.displayDevice.isLaptopBattery;
+                capacity = Math.round(UPower.displayDevice.percentage * 100);
+                watts = Math.round(Math.abs(Number(UPower.displayDevice.changeRate || 0)) * 100) / 100;
+                _pushWattSample(watts);
+            }
         }
     }
 
@@ -100,13 +135,18 @@ PluginMain {
         if (tabOpen !== next) tabOpen = next;
         if (next) {
             if (!detected && canExec) detectHardware();
-            else pollLiveSysfs();
+            else if (canExec && batDir !== "") pollLiveSysfs();
+            else refresh();
         }
     }
 
     function copyText(text) {
         var s = String(text || "");
-        if (s !== "" && plugin && canClipboard) plugin.clipboard.copy(s);
+        if (s !== "" && plugin && canClipboard) {
+            plugin.clipboard.copy(s);
+            return true;
+        }
+        return false;
     }
 
     function setPowerProfile(name) {
@@ -129,13 +169,31 @@ PluginMain {
     }
 
     function detectHardware() {
-        if (!plugin || !canExec || _unloading) return;
+        if (!plugin || _unloading) return;
+        if (!canExec) {
+            _clearHelperState();
+            detectError = plugin.t("err_no_exec_detect", "Allow command execution permission to read sysfs telemetry and control the hardware charge limit.");
+            return;
+        }
+        detectError = "";
         plugin.exec(["python3", _helperPath(), "detect"], function(code, stdout) {
-            if (_unloading || code !== 0 || !stdout) return;
+            if (_unloading) return;
+            if (code !== 0 || !stdout) {
+                detected = false;
+                hasCurrentReading = false;
+                currentA = -1.0;
+                detectError = plugin.t("err_helper_failed", "Could not run the battery helper. Make sure python3 is installed.");
+                return;
+            }
             try {
                 var d = JSON.parse(String(stdout).trim());
-                if (!d || !d.ok) return;
+                if (!d || !d.ok) {
+                    detected = false;
+                    detectError = plugin.t("err_helper_failed", "Could not run the battery helper. Make sure python3 is installed.");
+                    return;
+                }
                 detected = true;
+                detectError = "";
                 hasBattery = !!d.hasBattery;
                 hasPkexec = !!d.hasPkexec;
                 udevCommand = String(d.udevCommand || "");
@@ -151,23 +209,27 @@ PluginMain {
                     if (b.capacity >= 0) capacity = Number(b.capacity);
                     watts = Number(b.watts) || 0;
                     voltageV = Number(b.voltageV) || 0;
-                    currentA = Number(b.currentA) || 0;
+                    _hasPowerNow = !!b.hasPowerNow;
+                    _hasCurrentNow = !!b.hasCurrentNow;
+                    _hasVoltageNow = !!b.hasVoltageNow;
+                    _hasTemp = !!b.hasTemp;
+                    hasCurrentReading = _hasCurrentNow || (_hasPowerNow && voltageV > 0);
+                    currentA = hasCurrentReading ? (Number(b.currentA) || 0) : -1.0;
                     nowWh = Number(b.nowWh);
                     fullWh = Number(b.fullWh);
                     designWh = Number(b.designWh);
                     healthPct = Number(b.healthPct);
                     cycleCount = Number(b.cycles);
                     tempC = Number(b.tempC);
-                    _hasPowerNow = !!b.hasPowerNow;
-                    _hasCurrentNow = !!b.hasCurrentNow;
-                    _hasVoltageNow = !!b.hasVoltageNow;
-                    _hasTemp = !!b.hasTemp;
                     _pushWattSample(watts);
                 }
                 if (d.limit) {
                     _applyLimitInfo(d.limit);
                 }
-            } catch (e) {}
+            } catch (e) {
+                detected = false;
+                detectError = plugin.t("err_helper_failed", "Could not run the battery helper. Make sure python3 is installed.");
+            }
         });
     }
 
@@ -189,7 +251,7 @@ PluginMain {
     function setChargeLimit(pct) {
         if (!plugin || !limitSupported || limitBusy || _unloading) return;
         if (!canExec) {
-            limitError = plugin.t("err_no_exec", "Command execution permission is required.");
+            limitError = plugin.t("err_no_exec", "Command execution permission is required to change the charge limit.");
             return;
         }
         var target = Math.max(50, Math.min(100, Math.round(Number(pct) || 100)));
@@ -271,7 +333,7 @@ PluginMain {
 
         var vUv = _hasVoltageNow ? _readIntFile(fvVoltage, 0) : 0;
         var pUw = _hasPowerNow ? _readIntFile(fvPower, -1) : -1;
-        var cUa = (_hasCurrentNow && !isFull) ? _readIntFile(fvCurrent, -1) : 0;
+        var cUa = (_hasCurrentNow && !isFull) ? _readIntFile(fvCurrent, -1) : (_hasCurrentNow ? 0 : -1);
 
         var w = 0.0;
         if (pUw >= 0) {
@@ -284,8 +346,16 @@ PluginMain {
 
         watts = Math.round(w * 100) / 100;
         if (vUv > 0) voltageV = Math.round((vUv / 1e6) * 100) / 100;
-        if (cUa >= 0) currentA = Math.round((Math.abs(cUa) / 1e6) * 100) / 100;
-        else if (voltageV > 0) currentA = Math.round((watts / voltageV) * 100) / 100;
+        if (cUa >= 0) {
+            currentA = Math.round((Math.abs(cUa) / 1e6) * 100) / 100;
+            hasCurrentReading = true;
+        } else if (_hasPowerNow && voltageV > 0) {
+            currentA = Math.round((watts / voltageV) * 100) / 100;
+            hasCurrentReading = true;
+        } else {
+            currentA = -1.0;
+            hasCurrentReading = false;
+        }
 
         if (_hasTemp) {
             var tr = _readIntFile(fvTemp, -999);
@@ -395,7 +465,7 @@ PluginMain {
                 status: root.statusText,
                 watts: root.watts,
                 voltageV: root.voltageV,
-                currentA: root.currentA,
+                currentA: root.hasCurrentReading ? root.currentA : null,
                 healthPct: root.healthPct,
                 fullWh: root.fullWh,
                 designWh: root.designWh,
@@ -407,10 +477,18 @@ PluginMain {
         }
     }
 
-    onCanExecChanged: if (canExec && !detected) detectHardware()
+    onCanExecChanged: {
+        if (canExec) {
+            detectHardware();
+        } else {
+            _clearHelperState();
+            detectError = plugin ? plugin.t("err_no_exec_detect", "Allow command execution permission to read sysfs telemetry and control the hardware charge limit.") : "";
+        }
+    }
 
     onLoaded: {
         if (canExec) detectHardware();
+        else detectError = plugin ? plugin.t("err_no_exec_detect", "Allow command execution permission to read sysfs telemetry and control the hardware charge limit.") : "";
     }
 
     onUnloading: {

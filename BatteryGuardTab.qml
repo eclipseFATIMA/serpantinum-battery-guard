@@ -12,13 +12,19 @@ SettingsTab {
     readonly property var themeObj: plugin ? plugin.theme : null
     readonly property real cardRadius: themeObj ? themeObj.borderRadius : 12
 
+    readonly property bool canExec: mainObj ? mainObj.canExec : false
+    readonly property bool canClipboard: mainObj ? mainObj.canClipboard : false
+    readonly property bool detected: mainObj ? mainObj.detected : false
+    readonly property string detectError: mainObj ? mainObj.detectError : ""
+
     readonly property bool hasBat: mainObj ? mainObj.hasBattery : false
     readonly property int pct: mainObj ? mainObj.capacity : -1
     readonly property bool charging: mainObj ? mainObj.isCharging : false
     readonly property bool discharging: mainObj ? mainObj.isDischarging : false
     readonly property real watts: mainObj ? mainObj.watts : 0.0
     readonly property real voltageV: mainObj ? mainObj.voltageV : 0.0
-    readonly property real currentA: mainObj ? mainObj.currentA : 0.0
+    readonly property real currentA: mainObj ? mainObj.currentA : -1.0
+    readonly property bool hasCurrentReading: mainObj ? mainObj.hasCurrentReading : false
     readonly property real nowWh: mainObj ? mainObj.nowWh : -1.0
     readonly property real fullWh: mainObj ? mainObj.fullWh : -1.0
     readonly property real designWh: mainObj ? mainObj.designWh : -1.0
@@ -54,7 +60,7 @@ SettingsTab {
         if (mainObj.modelName) parts.push(mainObj.modelName);
         if (mainObj.manufacturer) parts.push(mainObj.manufacturer);
         if (mainObj.technology) parts.push(mainObj.technology);
-        if (parts.length === 0) return root.tr("tab_subtitle", "Charge limit, real-time wattmeter, battery health and power profiles");
+        if (parts.length === 0) return root.tr("tab_subtitle", "Charge limit, live wattmeter, battery health and power profiles");
         return parts.join("  •  ");
     }
 
@@ -125,7 +131,7 @@ SettingsTab {
                 PluginIcon {
                     anchors.centerIn: parent
                     text: "󱟢"
-                    font.pixelSize: root.s(20)
+                    font.pixelSize: Math.round(root.s(20))
                     color: root.themeObj ? root.themeObj.blue : "#89b4fa"
                 }
             }
@@ -136,9 +142,9 @@ SettingsTab {
 
                 PluginText {
                     Layout.fillWidth: true
-                    text: root.tr("popup_title", "Battery Guard")
+                    text: root.tr("popup_title", "Battery guard")
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(15)
+                    font.pixelSize: Math.round(root.s(15))
                     font.bold: true
                     elide: Text.ElideRight
                 }
@@ -147,54 +153,27 @@ SettingsTab {
                     Layout.fillWidth: true
                     text: root._hardwareSubtitle()
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(12)
+                    font.pixelSize: Math.round(root.s(12))
                     color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                     wrapMode: Text.WordWrap
                 }
             }
 
-            Rectangle {
-                implicitWidth: refreshRow.implicitWidth + root.s(20)
-                height: root.s(32)
-                radius: root.cardRadius
-                color: refreshMouse.containsMouse
-                    ? (root.themeObj ? root.themeObj.surface2 : "#585b70")
-                    : (root.themeObj ? root.themeObj.surface1 : "#45475a")
-
-                Row {
-                    id: refreshRow
-                    anchors.centerIn: parent
-                    spacing: root.s(6)
-
-                    PluginIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "󰑐"
-                        font.pixelSize: root.s(14)
-                        color: root.themeObj ? root.themeObj.text : "#cdd6f4"
-                    }
-
-                    PluginText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.tr("refresh", "Refresh")
-                        textFormat: Text.PlainText
-                        font.pixelSize: root.s(12)
-                        font.bold: true
-                        color: root.themeObj ? root.themeObj.text : "#cdd6f4"
-                    }
-                }
-
-                MouseArea {
-                    id: refreshMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.mainObj) root.mainObj.refresh()
-                }
+            PluginButton {
+                icon: "󰑐"
+                text: root.tr("refresh", "Refresh")
+                implicitHeight: Math.round(root.s(32))
+                horizontalPadding: Math.round(root.s(12))
+                iconFontSize: Math.round(root.s(14))
+                textFontSize: Math.round(root.s(12))
+                accentColor: root.themeObj ? root.themeObj.surface1 : "#45475a"
+                textColor: root.themeObj ? root.themeObj.text : "#cdd6f4"
+                onClicked: if (root.mainObj) root.mainObj.refresh()
             }
         }
     }
 
-    // 2. Live Wattmeter & Sparkline Card
+    // 2. Live wattmeter & sparkline card
     PluginCard {
         visible: root.hasBat
         Layout.fillWidth: true
@@ -216,9 +195,9 @@ SettingsTab {
                     spacing: root.s(2)
 
                     PluginText {
-                        text: root.tr("wattmeter_title", "Live Power Draw")
+                        text: root.tr("wattmeter_title", "Live power draw")
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(11)
+                        font.pixelSize: Math.round(root.s(11))
                         font.bold: true
                         color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                     }
@@ -226,7 +205,7 @@ SettingsTab {
                     PluginText {
                         text: BH.formatWatts(root.watts, root.charging, root.discharging)
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(28)
+                        font.pixelSize: Math.round(root.s(28))
                         font.bold: true
                         color: BH.wattColor(root.themeObj, root.watts, root.charging, root.warnW)
                     }
@@ -235,7 +214,7 @@ SettingsTab {
                         Layout.fillWidth: true
                         text: root._statusSummary()
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(12)
+                        font.pixelSize: Math.round(root.s(12))
                         color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         elide: Text.ElideRight
                     }
@@ -252,7 +231,7 @@ SettingsTab {
                         PluginIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             text: BH.batteryGlyph(root.pct, root.charging, root.limitActive)
-                            font.pixelSize: root.s(24)
+                            font.pixelSize: Math.round(root.s(24))
                             color: BH.batteryColor(root.themeObj, root.pct, root.charging, root.lowThresh)
                         }
 
@@ -260,7 +239,7 @@ SettingsTab {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.pct >= 0 ? (root.pct + "%") : "--"
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(24)
+                            font.pixelSize: Math.round(root.s(24))
                             font.bold: true
                             color: root.themeObj ? root.themeObj.text : "#cdd6f4"
                         }
@@ -279,7 +258,7 @@ SettingsTab {
                             anchors.centerIn: parent
                             text: root.curLimit + "% " + root.tr("limit_max", "max")
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(11)
+                            font.pixelSize: Math.round(root.s(11))
                             font.bold: true
                             color: root.themeObj ? root.themeObj.blue : "#89b4fa"
                         }
@@ -304,7 +283,6 @@ SettingsTab {
                     var hist = (root.mainObj && root.mainObj.wattHistory) ? root.mainObj.wattHistory : [];
                     var gridCol = root.themeObj ? root.themeObj.surface1 : "#45475a";
 
-                    // Baseline + midline
                     ctx.strokeStyle = gridCol;
                     ctx.lineWidth = 1;
                     ctx.beginPath();
@@ -381,15 +359,15 @@ SettingsTab {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.tr("metric_voltage", "Voltage")
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(10)
+                            font.pixelSize: Math.round(root.s(10))
                             color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         }
 
                         PluginText {
                             Layout.alignment: Qt.AlignHCenter
-                            text: (root.voltageV > 0 ? root.voltageV.toFixed(2) : "--") + " V"
+                            text: root.voltageV > 0 ? (root.voltageV.toFixed(2) + " V") : "--"
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(13)
+                            font.pixelSize: Math.round(root.s(13))
                             font.bold: true
                             color: root.themeObj ? root.themeObj.text : "#cdd6f4"
                         }
@@ -413,15 +391,15 @@ SettingsTab {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.tr("metric_current", "Current")
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(10)
+                            font.pixelSize: Math.round(root.s(10))
                             color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         }
 
                         PluginText {
                             Layout.alignment: Qt.AlignHCenter
-                            text: root.currentA.toFixed(2) + " A"
+                            text: root.hasCurrentReading && root.currentA >= 0 ? (root.currentA.toFixed(2) + " A") : "--"
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(13)
+                            font.pixelSize: Math.round(root.s(13))
                             font.bold: true
                             color: root.themeObj ? root.themeObj.text : "#cdd6f4"
                         }
@@ -445,7 +423,7 @@ SettingsTab {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.tr("metric_energy", "Stored")
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(10)
+                            font.pixelSize: Math.round(root.s(10))
                             color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         }
 
@@ -453,7 +431,7 @@ SettingsTab {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.nowWh >= 0 ? (root.nowWh.toFixed(1) + " Wh") : "--"
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(13)
+                            font.pixelSize: Math.round(root.s(13))
                             font.bold: true
                             color: root.themeObj ? root.themeObj.text : "#cdd6f4"
                         }
@@ -478,7 +456,7 @@ SettingsTab {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.tr("metric_temp", "Temp")
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(10)
+                            font.pixelSize: Math.round(root.s(10))
                             color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         }
 
@@ -486,7 +464,7 @@ SettingsTab {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.tempC.toFixed(1) + "°C"
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(13)
+                            font.pixelSize: Math.round(root.s(13))
                             font.bold: true
                             color: root.themeObj ? root.themeObj.text : "#cdd6f4"
                         }
@@ -496,7 +474,7 @@ SettingsTab {
         }
     }
 
-    // 3. Battery Health & Wear Card
+    // 3. Battery health & wear card
     PluginCard {
         visible: root.hasBat && root.healthPct >= 0
         Layout.fillWidth: true
@@ -515,22 +493,22 @@ SettingsTab {
 
                 PluginIcon {
                     text: "󰗶"
-                    font.pixelSize: root.s(16)
+                    font.pixelSize: Math.round(root.s(16))
                     color: BH.healthColor(root.themeObj, root.healthPct)
                 }
 
                 PluginText {
                     Layout.fillWidth: true
-                    text: root.tr("health_title", "Battery Health")
+                    text: root.tr("health_title", "Battery health")
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(13)
+                    font.pixelSize: Math.round(root.s(13))
                     font.bold: true
                 }
 
                 PluginText {
                     text: root.healthPct.toFixed(1) + "%"
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(14)
+                    font.pixelSize: Math.round(root.s(14))
                     font.bold: true
                     color: BH.healthColor(root.themeObj, root.healthPct)
                 }
@@ -546,7 +524,7 @@ SettingsTab {
                         anchors.centerIn: parent
                         text: Math.max(0, 100.0 - root.healthPct).toFixed(1) + "% " + root.tr("wear_lbl", "wear")
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(11)
+                        font.pixelSize: Math.round(root.s(11))
                         color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                     }
                 }
@@ -577,7 +555,7 @@ SettingsTab {
                             + root.tr("cap_design_lbl", "Design") + ": " + root.designWh.toFixed(1) + " Wh")
                         : ""
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(12)
+                    font.pixelSize: Math.round(root.s(12))
                     color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                     elide: Text.ElideRight
                 }
@@ -586,14 +564,14 @@ SettingsTab {
                     visible: root.cycles > 0
                     text: root.tr("cycles_lbl", "Cycles") + ": " + root.cycles
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(12)
+                    font.pixelSize: Math.round(root.s(12))
                     color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                 }
             }
         }
     }
 
-    // 4. Charge Limit Guard Card
+    // 4. Charge limit guard card
     PluginCard {
         visible: root.hasBat
         Layout.fillWidth: true
@@ -612,7 +590,7 @@ SettingsTab {
 
                 PluginIcon {
                     text: root.limitActive ? "󰕥" : "󰒘"
-                    font.pixelSize: root.s(16)
+                    font.pixelSize: Math.round(root.s(16))
                     color: root.limitActive
                         ? (root.themeObj ? root.themeObj.blue : "#89b4fa")
                         : (root.themeObj ? root.themeObj.subtext0 : "#a6adc8")
@@ -624,9 +602,9 @@ SettingsTab {
 
                     PluginText {
                         Layout.fillWidth: true
-                        text: root.tr("limit_title", "Charge Limit")
+                        text: root.tr("limit_title", "Charge limit")
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(13)
+                        font.pixelSize: Math.round(root.s(13))
                         font.bold: true
                     }
 
@@ -634,7 +612,7 @@ SettingsTab {
                         Layout.fillWidth: true
                         text: root.tr("limit_desc", "Stop charging at a hardware threshold to reduce battery wear")
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(11)
+                        font.pixelSize: Math.round(root.s(11))
                         color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         wrapMode: Text.WordWrap
                     }
@@ -648,7 +626,7 @@ SettingsTab {
                             ? (root.curLimit + "% " + root.tr("limit_max", "max"))
                             : root.tr("limit_off_full", "Off (100%)"))
                     textFormat: Text.PlainText
-                    font.pixelSize: root.s(12)
+                    font.pixelSize: Math.round(root.s(12))
                     font.bold: root.limitActive
                     color: root.limitActive
                         ? (root.themeObj ? root.themeObj.blue : "#89b4fa")
@@ -665,97 +643,108 @@ SettingsTab {
                 Repeater {
                     model: root.presets
 
-                    Rectangle {
+                    PluginButton {
                         required property var modelData
                         readonly property int val: Number(modelData)
                         readonly property bool selected: root.curLimit === val
 
                         Layout.fillWidth: true
-                        height: root.s(36)
-                        radius: root.cardRadius
-                        opacity: root.limitBusy ? 0.55 : 1.0
-                        color: selected
+                        implicitHeight: Math.round(root.s(36))
+                        text: val >= 100 ? root.tr("limit_100", "100%") : (val + "%")
+                        textFontSize: Math.round(root.s(13))
+                        accentColor: selected
                             ? (root.themeObj ? root.themeObj.blue : "#89b4fa")
-                            : (presetMouse.containsMouse
-                                ? (root.themeObj ? root.themeObj.surface2 : "#585b70")
-                                : (root.themeObj ? root.themeObj.surface1 : "#45475a"))
-
-                        PluginText {
-                            anchors.centerIn: parent
-                            text: val >= 100 ? root.tr("limit_100", "100%") : (val + "%")
-                            textFormat: Text.PlainText
-                            font.pixelSize: root.s(13)
-                            font.bold: true
-                            color: selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-
-                        MouseArea {
-                            id: presetMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: !root.limitBusy
-                            cursorShape: root.limitBusy ? Qt.WaitCursor : Qt.PointingHandCursor
-                            onClicked: if (root.mainObj) root.mainObj.setChargeLimit(parent.val)
-                        }
+                            : (root.themeObj ? root.themeObj.surface1 : "#45475a")
+                        textColor: selected
+                            ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
+                            : (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                        enabled: !root.limitBusy
+                        opacity: root.limitBusy ? 0.55 : 1.0
+                        onClicked: if (root.mainObj) root.mainObj.setChargeLimit(val)
                     }
                 }
             }
 
+            // Explicit missing exec permission or helper failure error
+            PluginText {
+                visible: !root.limitSupported && root.detectError !== ""
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: root.detectError
+                textFormat: Text.PlainText
+                font.pixelSize: Math.round(root.s(12))
+                color: root.themeObj ? root.themeObj.red : "#f38ba8"
+            }
+
+            // Apply limit error
             PluginText {
                 visible: root.limitError !== ""
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: root.limitError
                 textFormat: Text.PlainText
-                font.pixelSize: root.s(12)
+                font.pixelSize: Math.round(root.s(12))
                 color: root.themeObj ? root.themeObj.red : "#f38ba8"
             }
 
+            // Hardware unsupported fallback text (only when detection actually ran & succeeded)
             PluginText {
-                visible: !root.limitSupported
+                visible: root.detected && !root.limitSupported && root.detectError === ""
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: root.tr("limit_unsupported", "Hardware charge threshold is not exposed by the kernel on this device.")
                 textFormat: Text.PlainText
-                font.pixelSize: root.s(12)
+                font.pixelSize: Math.round(root.s(12))
                 color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
             }
 
-            // Collapsible optional udev rule helper (passwordless toggling)
+            // Collapsible optional udev rule helper (passwordless toggling) with hover feedback
             ColumnLayout {
                 visible: root.limitSupported && !root.limitWritable && root.udevCmd !== ""
                 Layout.fillWidth: true
                 spacing: root.s(6)
 
-                Item {
+                Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: udevToggleRow.implicitHeight + root.s(6)
+                    implicitHeight: udevToggleRow.implicitHeight + root.s(12)
+                    radius: root.cardRadius
+                    color: udevToggleMouse.containsMouse
+                        ? (root.themeObj ? root.themeObj.surface1 : "#45475a")
+                        : "transparent"
 
                     RowLayout {
                         id: udevToggleRow
                         anchors.fill: parent
+                        anchors.leftMargin: root.s(8)
+                        anchors.rightMargin: root.s(8)
+                        anchors.topMargin: root.s(6)
+                        anchors.bottomMargin: root.s(6)
                         spacing: root.s(6)
 
                         PluginText {
                             Layout.fillWidth: true
                             text: root.tr("udev_toggle", "Switch without password prompt (udev)")
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(12)
-                            color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
+                            font.pixelSize: Math.round(root.s(12))
+                            color: udevToggleMouse.containsMouse
+                                ? (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                                : (root.themeObj ? root.themeObj.subtext0 : "#a6adc8")
                             elide: Text.ElideRight
                         }
 
                         PluginIcon {
                             text: root.showUdevHelp ? "󰅃" : "󰅀"
-                            font.pixelSize: root.s(14)
-                            color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
+                            font.pixelSize: Math.round(root.s(14))
+                            color: udevToggleMouse.containsMouse
+                                ? (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                                : (root.themeObj ? root.themeObj.subtext0 : "#a6adc8")
                         }
                     }
 
                     MouseArea {
+                        id: udevToggleMouse
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.showUdevHelp = !root.showUdevHelp
                     }
@@ -779,59 +768,51 @@ SettingsTab {
                             wrapMode: Text.WrapAnywhere
                             text: root.udevCmd
                             textFormat: Text.PlainText
-                            font.pixelSize: root.s(11)
-                            font.family: "monospace"
+                            font.pixelSize: Math.round(root.s(11))
                             color: root.themeObj ? root.themeObj.text : "#cdd6f4"
                         }
 
-                        Rectangle {
-                            Layout.alignment: Qt.AlignRight
-                            implicitWidth: copyRow.implicitWidth + root.s(18)
-                            height: root.s(28)
-                            radius: root.cardRadius
-                            color: root.copiedRule
-                                ? (root.themeObj ? root.themeObj.green : "#a6e3a1")
-                                : (copyMouse.containsMouse
-                                    ? (root.themeObj ? root.themeObj.surface2 : "#585b70")
-                                    : (root.themeObj ? root.themeObj.base : "#1e1e2e"))
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: root.s(8)
 
-                            Row {
-                                id: copyRow
-                                anchors.centerIn: parent
-                                spacing: root.s(5)
-
-                                PluginIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.copiedRule ? "󰄬" : "󰆏"
-                                    font.pixelSize: root.s(13)
-                                    color: root.copiedRule
-                                        ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                                }
-
-                                PluginText {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.copiedRule
-                                        ? root.tr("copied", "Copied")
-                                        : root.tr("copy_cmd", "Copy command")
-                                    textFormat: Text.PlainText
-                                    font.pixelSize: root.s(11)
-                                    font.bold: true
-                                    color: root.copiedRule
-                                        ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                                }
+                            PluginText {
+                                visible: !root.canClipboard
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                text: root.tr("err_no_clipboard", "Allow clipboard permission to copy the command.")
+                                textFormat: Text.PlainText
+                                font.pixelSize: Math.round(root.s(11))
+                                color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                             }
 
-                            MouseArea {
-                                id: copyMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                            Item {
+                                visible: root.canClipboard
+                                Layout.fillWidth: true
+                            }
+
+                            PluginButton {
+                                icon: root.copiedRule ? "󰄬" : "󰆏"
+                                text: root.copiedRule
+                                    ? root.tr("copied", "Copied")
+                                    : root.tr("copy_cmd", "Copy command")
+                                implicitHeight: Math.round(root.s(28))
+                                horizontalPadding: Math.round(root.s(10))
+                                iconFontSize: Math.round(root.s(13))
+                                textFontSize: Math.round(root.s(11))
+                                enabled: root.canClipboard
+                                opacity: root.canClipboard ? 1.0 : 0.5
+                                accentColor: root.copiedRule
+                                    ? (root.themeObj ? root.themeObj.green : "#a6e3a1")
+                                    : (root.themeObj ? root.themeObj.base : "#1e1e2e")
+                                textColor: root.copiedRule
+                                    ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
+                                    : (root.themeObj ? root.themeObj.text : "#cdd6f4")
                                 onClicked: {
-                                    if (root.mainObj) root.mainObj.copyText(root.udevCmd);
-                                    root.copiedRule = true;
-                                    copiedResetTimer.restart();
+                                    if (root.mainObj && root.mainObj.copyText(root.udevCmd)) {
+                                        root.copiedRule = true;
+                                        copiedResetTimer.restart();
+                                    }
                                 }
                             }
                         }
@@ -841,7 +822,7 @@ SettingsTab {
         }
     }
 
-    // 5. Power Profile Switcher Card
+    // 5. Power profile switcher card
     PluginCard {
         Layout.fillWidth: true
         implicitHeight: profCol.implicitHeight + root.s(28)
@@ -860,7 +841,7 @@ SettingsTab {
                 PluginIcon {
                     text: root.activeProfile === "power-saver" ? "󰌪"
                         : (root.activeProfile === "performance" ? "󰓅" : "󰑲")
-                    font.pixelSize: root.s(16)
+                    font.pixelSize: Math.round(root.s(16))
                     color: root.themeObj ? root.themeObj.blue : "#89b4fa"
                 }
 
@@ -870,9 +851,9 @@ SettingsTab {
 
                     PluginText {
                         Layout.fillWidth: true
-                        text: root.tr("profile_title", "Power Profile")
+                        text: root.tr("profile_title", "Power profile")
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(13)
+                        font.pixelSize: Math.round(root.s(13))
                         font.bold: true
                     }
 
@@ -880,7 +861,7 @@ SettingsTab {
                         Layout.fillWidth: true
                         text: root.tr("profile_desc", "Switch system performance and power-saving mode")
                         textFormat: Text.PlainText
-                        font.pixelSize: root.s(11)
+                        font.pixelSize: Math.round(root.s(11))
                         color: root.themeObj ? root.themeObj.subtext0 : "#a6adc8"
                         wrapMode: Text.WordWrap
                     }
@@ -891,143 +872,56 @@ SettingsTab {
                 Layout.fillWidth: true
                 spacing: root.s(8)
 
-                // Power Saver
-                Rectangle {
+                PluginButton {
                     readonly property bool selected: root.activeProfile === "power-saver"
                     Layout.fillWidth: true
-                    height: root.s(38)
-                    radius: root.cardRadius
-                    color: selected
+                    implicitHeight: Math.round(root.s(36))
+                    icon: "󰌪"
+                    text: root.tr("prof_saver", "Power saver")
+                    iconFontSize: Math.round(root.s(15))
+                    textFontSize: Math.round(root.s(12))
+                    accentColor: selected
                         ? (root.themeObj ? root.themeObj.blue : "#89b4fa")
-                        : (saverMouse.containsMouse
-                            ? (root.themeObj ? root.themeObj.surface2 : "#585b70")
-                            : (root.themeObj ? root.themeObj.surface1 : "#45475a"))
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: root.s(6)
-
-                        PluginIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰌪"
-                            font.pixelSize: root.s(15)
-                            color: parent.parent.selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-
-                        PluginText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.tr("prof_saver", "Power Saver")
-                            textFormat: Text.PlainText
-                            font.pixelSize: root.s(12)
-                            font.bold: true
-                            color: parent.parent.selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-                    }
-
-                    MouseArea {
-                        id: saverMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.mainObj) root.mainObj.setPowerProfile("power-saver")
-                    }
+                        : (root.themeObj ? root.themeObj.surface1 : "#45475a")
+                    textColor: selected
+                        ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
+                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                    onClicked: if (root.mainObj) root.mainObj.setPowerProfile("power-saver")
                 }
 
-                // Balanced
-                Rectangle {
+                PluginButton {
                     readonly property bool selected: root.activeProfile === "balanced"
                     Layout.fillWidth: true
-                    height: root.s(38)
-                    radius: root.cardRadius
-                    color: selected
+                    implicitHeight: Math.round(root.s(36))
+                    icon: "󰑲"
+                    text: root.tr("prof_balanced", "Balanced")
+                    iconFontSize: Math.round(root.s(15))
+                    textFontSize: Math.round(root.s(12))
+                    accentColor: selected
                         ? (root.themeObj ? root.themeObj.blue : "#89b4fa")
-                        : (balMouse.containsMouse
-                            ? (root.themeObj ? root.themeObj.surface2 : "#585b70")
-                            : (root.themeObj ? root.themeObj.surface1 : "#45475a"))
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: root.s(6)
-
-                        PluginIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰑲"
-                            font.pixelSize: root.s(15)
-                            color: parent.parent.selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-
-                        PluginText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.tr("prof_balanced", "Balanced")
-                            textFormat: Text.PlainText
-                            font.pixelSize: root.s(12)
-                            font.bold: true
-                            color: parent.parent.selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-                    }
-
-                    MouseArea {
-                        id: balMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.mainObj) root.mainObj.setPowerProfile("balanced")
-                    }
+                        : (root.themeObj ? root.themeObj.surface1 : "#45475a")
+                    textColor: selected
+                        ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
+                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                    onClicked: if (root.mainObj) root.mainObj.setPowerProfile("balanced")
                 }
 
-                // Performance
-                Rectangle {
+                PluginButton {
                     visible: root.hasPerf
                     readonly property bool selected: root.activeProfile === "performance"
                     Layout.fillWidth: true
-                    height: root.s(38)
-                    radius: root.cardRadius
-                    color: selected
+                    implicitHeight: Math.round(root.s(36))
+                    icon: "󰓅"
+                    text: root.tr("prof_perf", "Performance")
+                    iconFontSize: Math.round(root.s(15))
+                    textFontSize: Math.round(root.s(12))
+                    accentColor: selected
                         ? (root.themeObj ? root.themeObj.blue : "#89b4fa")
-                        : (perfMouse.containsMouse
-                            ? (root.themeObj ? root.themeObj.surface2 : "#585b70")
-                            : (root.themeObj ? root.themeObj.surface1 : "#45475a"))
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: root.s(6)
-
-                        PluginIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰓅"
-                            font.pixelSize: root.s(15)
-                            color: parent.parent.selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-
-                        PluginText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.tr("prof_perf", "Performance")
-                            textFormat: Text.PlainText
-                            font.pixelSize: root.s(12)
-                            font.bold: true
-                            color: parent.parent.selected
-                                ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
-                                : (root.themeObj ? root.themeObj.text : "#cdd6f4")
-                        }
-                    }
-
-                    MouseArea {
-                        id: perfMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.mainObj) root.mainObj.setPowerProfile("performance")
-                    }
+                        : (root.themeObj ? root.themeObj.surface1 : "#45475a")
+                    textColor: selected
+                        ? (root.themeObj ? root.themeObj.base : "#1e1e2e")
+                        : (root.themeObj ? root.themeObj.text : "#cdd6f4")
+                    onClicked: if (root.mainObj) root.mainObj.setPowerProfile("performance")
                 }
             }
         }
